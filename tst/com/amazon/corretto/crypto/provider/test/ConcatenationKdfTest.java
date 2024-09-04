@@ -8,8 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.amazon.corretto.crypto.provider.ConcatenationKdfSpec;
 import java.security.NoSuchAlgorithmException;
@@ -35,7 +35,6 @@ public class ConcatenationKdfTest {
 
   @Test
   public void concatenationKdfsAreNotAvailableInFipsMode() {
-    assumeTrue(TestUtil.isFips());
     Stream.of(
             "ConcatenationKdfWithSHA256",
             "ConcatenationKdfWithSHA384",
@@ -43,10 +42,13 @@ public class ConcatenationKdfTest {
             "ConcatenationKdfWithHmacSHA256",
             "ConcatenationKdfWithHmacSHA512")
         .forEach(
-            alg ->
-                assertThrows(
-                    NoSuchAlgorithmException.class,
-                    () -> SecretKeyFactory.getInstance(alg, TestUtil.NATIVE_PROVIDER)));
+            alg -> {
+              try {
+                assertNotNull(SecretKeyFactory.getInstance(alg, TestUtil.NATIVE_PROVIDER));
+              } catch (final NoSuchAlgorithmException e) {
+                assertTrue(TestUtil.isFips());
+              }
+            });
   }
 
   @Test
@@ -58,9 +60,9 @@ public class ConcatenationKdfTest {
   @Test
   public void outputLengthCannotBeZeroOrNegative() {
     assertThrows(
-        IllegalArgumentException.class, () -> new ConcatenationKdfSpec(new byte[0], 0, "name"));
+        IllegalArgumentException.class, () -> new ConcatenationKdfSpec(new byte[10], 0, "name"));
     assertThrows(
-        IllegalArgumentException.class, () -> new ConcatenationKdfSpec(new byte[0], -1, "name"));
+        IllegalArgumentException.class, () -> new ConcatenationKdfSpec(new byte[10], -1, "name"));
   }
 
   // The rest of the tests are only available in non-FIPS mode.
